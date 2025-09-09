@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Географиялық деректерді өңдеу және талдау — Ойын (8 сынып)</title>
+  <style>
+    :root{--bg:#f4f7fb;--card:#ffffff;--accent:#0b7285;--ok:#2d8a4d;--bad:#c92a2a}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial,Helvetica,sans-serif}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#e9f1f7);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .wrap{width:100%;max-width:860px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0;color:#052b33}
+    p.lead{margin:0;color:#2e4b52}
+
+    .card{background:var(--card);border-radius:12px;box-shadow:0 6px 22px rgba(10,30,40,0.08);padding:20px}
+    .question{font-size:18px;margin:8px 0 14px}
+    .choices{display:grid;grid-template-columns:1fr;gap:10px}
+    .choice{padding:12px;border-radius:10px;border:1px solid #e6eef2;cursor:pointer}
+    .choice:hover{transform:translateY(-2px);transition:all .12s}
+    .choice.correct{background:rgba(45,138,77,0.08);border-color:rgba(45,138,77,0.25)}
+    .choice.wrong{background:rgba(201,42,42,0.06);border-color:rgba(201,42,42,0.25)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .meta .btn{padding:8px 12px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+    .meta .btn.secondary{background:#7fb1bb}
+    .progress{height:10px;background:#e6eef2;border-radius:8px;overflow:hidden}
+    .progress > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#4aa6b2);width:0%}
+    .score{font-weight:700}
+    .explain{margin-top:12px;padding:10px;border-radius:8px;background:#f7fbfc;border:1px solid #e3eef2}
+    footer{margin-top:14px;text-align:center;color:#6b7f84;font-size:13px}
+
+    @media (min-width:700px){.choices{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Географиялық деректерді өңдеу және талдау — Қызықты сұрақ-жауап (8 сынып)</h1>
+        <p class="lead">Барлығы 10 сұрақ. Әр дұрыс жауап 1 ұпай. Жауап берген соң түсініктеме шығады.</p>
+      </div>
+    </header>
+
+    <main class="card" id="game">
+      <div class="status">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="score">Ұпай: <span id="score">0</span>/10</div>
+          <div style="width:220px">
+            <div class="progress" aria-hidden>
+              <span id="prog"></span>
+            </div>
+          </div>
+          <div id="qnum">Сұрақ 1/10</div>
+        </div>
+      </div>
+
+      <section style="margin-top:14px">
+        <div class="question" id="question">---</div>
+        <div class="choices" id="choices"></div>
+        <div class="explain" id="explain" style="display:none"></div>
+      </section>
+
+      <div class="meta">
+        <div>
+          <button class="btn secondary" id="prev">« Бұрынғы</button>
+          <button class="btn" id="next">Келесі »</button>
+        </div>
+        <div>
+          <button class="btn" id="restart">Қайта бастау</button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      Түсініктеме: сұрақтар мектеп бағдарламаcына сәйкес жеңіл және қызықты етіп құрастырылған.
+    </footer>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        q: '1. Карта шкаласы не үшін қолданылады?',
+        choices: ['Жер бетіндегі биіктікті өлшеу', 'Картадағы қашықтық пен нақты қашықтық арасындағы қатынас', 'Картаның түсін көрсету', 'Сандық деректерді сақтау'],
+        a: 1,
+        explain: 'Шкаланың көмегімен картадағы қашықтықты нақты қашықтыққа ауыстыруға болады (мысалы, 1:100 000 — 1 см = 1 км).'
+      },
+      {
+        q: '2. Географиялық координаттар жүйесінде бастапқы мәндер (нөлдік) қай кезде орналасады?',
+        choices: ['Экватор мен Гринвич меридианы қиылысқан нүктеде', 'Полюсте', 'Тropикте', 'Карта орталығында'],
+        a: 0,
+        explain: 'Экватор (ені 0°) пен Гринвич меридианы (боғы 0°) қиылысқан нүкте — координаталардың нөлдік нүктесі.'
+      },
+      {
+        q: '3. GIS (географиялық ақпараттық жүйе) не істейді?',
+        choices: ['Тек ауа райын болжайды', 'Кеңістіктік деректерді жинайды, сақтайды, талдайды және карта түрінде көрсетеді', 'Таңбаларды сызады', 'Жердің тек суретін жасайды'],
+        a: 1,
+        explain: 'GIS — деректерді карта, талдау және қабаттар (layers) арқылы көрсету үшін қолданылады.'
+      },
+      {
+        q: '4. Векторлық деректер мен растрлық деректердің басты айырмашылығы неде?',
+        choices: ['Вектор — цифрлы, растр — қағаз', 'Вектор нүктелер/сызықтар/полигондардан тұрады; растр пикселдерден (тор) тұрады', 'Вектор тек 3D, растр тек 2D', 'Екеуінің ешқандай айырмашылығы жоқ'],
+        a: 1,
+        explain: 'Вектор — нүкте, сызық, көпбұрыш формалары; растр — пикселдерден құралған сурет (мысалы, спутниктік сурет).'
+      },
+      {
+        q: '5. Спутниктік суреттерді қандай мақсатта қолдануға болады?',
+        choices: ['Жол жөндеу жұмыстары үшін материал тасу', 'Егін жағдайын бақылау, орман қақпаларын анықтау, су ресурстарын талдау', 'Тек ғарыш ракеталарын жобалау', 'Тек сурет көрмелері үшін'],
+        a: 1,
+        explain: 'Спутниктік суреттер табиғи ресурстарды бақылау, экология, ауыл шаруашылық және т.б. үшін қолданылады.'
+      },
+      {
+        q: '6. Тематикалық карта дегеніміз не?',
+        choices: ['Тек елдердің контурларын көрсететін карта', 'Белгілі бір тақырыпты — мысалы, климат, халық тығыздығы — көрсететін карта', 'Картаның ескі нұсқасы', 'Карта безендіру үшін сурет қоятын қабат'],
+        a: 1,
+        explain: 'Тематикалық карталар бір немесе бірнеше нақты тақырыпты немесе көрсеткішті визуалдауға арналған.'
+      },
+      {
+        q: '7. Қашықтықты есептеу үшін қандай құралдар пайдаланылады?',
+        choices: ['Сызғыш және масштаб, сандық карталарда — есептеулер мен GIS құралдары', 'Тек калькулятор', 'Тек көзбен бағалау', 'Ақпараттық бюллетень'],
+        a: 0,
+        explain: 'Карталардағы қашықтықты сызғышпен және шкала арқылы, ал сандық ортада автоматты есептеу құралдарымен анықтауға болады.'
+      },
+      {
+        q: '8. Интерполяция дегеніміз не?',
+        choices: ['Деректерді сызып тастау', 'Аралық нүктелер үшін белгілі деректер негізінде мәндерді бағалау (мысалы, биіктік немесе температура)', 'Деректерді жою', 'Картаны бояу техникасы'],
+        a: 1,
+        explain: 'Интерполяция белгілі нүктелер арасындағы мәндерді есептеу үшін қолданылады.'
+      },
+      {
+        q: '9. Картографиялық проекция не үшін керек?',
+        choices: ['Жердің бетінің (шар тәріздес) картасына жазба жасау үшін — 3D-ден 2D-ге түсіру', 'Тек орын атауларын жазу үшін', 'Картаны жылжыту үшін', 'Проекция қажет емес'],
+        a: 0,
+        explain: 'Проекциялар — жер шарының бетін бұрмай 2D картаға бейнелеу үшін қолданылады, әр проекцияда деформациялар әр түрлі болады.'
+      },
+      {
+        q: '10. Жиналған геодеректерді тексеру не үшін маңызды?',
+        choices: ['Деректерді дәл және сенімді ету үшін — қателерді табу және түзету', 'Деректерді жасыру үшін', 'Картаны әдемі ету үшін', 'Тек археологияда қажет'],
+        a: 0,
+        explain: 'Деректердің дұрыстығы талдау нәтижелерінің сенімді болуын қамтамасыз етеді.'
+      }
+    ];
+
+    let idx = 0; let score = 0; const total = questions.length;
+    const qEl = document.getElementById('question');
+    const choicesEl = document.getElementById('choices');
+    const explainEl = document.getElementById('explain');
+    const scoreEl = document.getElementById('score');
+    const progEl = document.getElementById('prog');
+    const qnumEl = document.getElementById('qnum');
+
+    function render(){
+      const cur = questions[idx];
+      qEl.textContent = cur.q;
+      choicesEl.innerHTML = '';
+      cur.choices.forEach((c,i)=>{
+        const btn = document.createElement('button');
+        btn.className = 'choice';
+        btn.type = 'button';
+        btn.textContent = c;
+        btn.dataset.i = i;
+        btn.addEventListener('click', onChoose);
+        choicesEl.appendChild(btn);
+      });
+      explainEl.style.display = 'none';
+      qnumEl.textContent = `Сұрақ ${idx+1}/${total}`;
+      progEl.style.width = `${Math.round(((idx)/total)*100)}%`;
+      // enable/disable prev
+      document.getElementById('prev').disabled = idx===0;
+    }
+
+    function onChoose(e){
+      const chosen = Number(e.currentTarget.dataset.i);
+      const correct = questions[idx].a;
+      // disable all choices
+      document.querySelectorAll('.choice').forEach(el=>el.disabled=true);
+      if(chosen===correct){
+        e.currentTarget.classList.add('correct');
+        score++;
+        scoreEl.textContent = score;
+      } else {
+        e.currentTarget.classList.add('wrong');
+        // mark correct one
+        const correctBtn = Array.from(document.querySelectorAll('.choice')).find(b=>Number(b.dataset.i)===correct);
+        if(correctBtn) correctBtn.classList.add('correct');
+      }
+      // show explanation
+      explainEl.textContent = questions[idx].explain;
+      explainEl.style.display = 'block';
+    }
+
+    document.getElementById('next').addEventListener('click', ()=>{
+      // if user didn't answer, allow moving but no score change
+      if(idx < total-1){ idx++; render(); }
+      else { showResults(); }
+      progEl.style.width = `${Math.round(((idx)/total)*100)}%`;
+    });
+
+    document.getElementById('prev').addEventListener('click', ()=>{
+      if(idx>0){ idx--; render(); }
+    });
+
+    document.getElementById('restart').addEventListener('click', ()=>{
+      if(confirm('Ойынды қайта бастауға сенімдісіз бе?')){ idx=0; score=0; scoreEl.textContent=score; render(); progEl.style.width='0%'; }
+    });
+
+    function showResults(){
+      progEl.style.width = '100%';
+      qEl.textContent = `Ойын аяқталды! Нәтиже: ${score}/${total}`;
+      choicesEl.innerHTML = '';
+      explainEl.style.display = 'block';
+      explainEl.textContent = `Жалпы ұпайыңыз: ${score}/${total}. Жақсы жұмыс! Қайта ойын ойнасаңыз, білімді арттырасыз.`;
+    }
+
+    // initial
+    render();
+  </script>
+</body>
+</html>
